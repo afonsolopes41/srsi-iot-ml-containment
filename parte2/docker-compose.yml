@@ -50,6 +50,11 @@ services:
       QUARANTINE_TIMEOUT: 300s           # expiração por omissão do set de quarentena
       ZEEK_INTERIM_EVERY: 30sec          # intervalo dos registos parciais (conn_interim.log)
       DETECTOR_MODEL: ${DETECTOR_MODEL:-/opt/srsi/models/baseline-placeholder}   # vazio = sem detetor
+      DETECTION_MODE: "${DETECTION_MODE:-ml}"
+      DECISION_ENABLED: "${DECISION_ENABLED:-0}"
+      DECISION_K: "${DECISION_K:-3}"
+      DECISION_W: "${DECISION_W:-10}"
+      DECISION_TIMEOUT_S: "${DECISION_TIMEOUT_S:-300}"
     networks:
       iot1: { ipv4_address: 10.10.1.254, mac_address: "02:00:0a:0a:01:fe" }
       iot2: { ipv4_address: 10.10.2.254, mac_address: "02:00:0a:0a:02:fe" }

@@ -66,15 +66,75 @@ if [[ -n "${INTERNET_NEXT_HOP:-}" ]]; then
   log "rota por omissão via $INTERNET_NEXT_HOP"
 fi
 
-# 5. Detetor em segundo plano, se houver modelo escolhido (docs/interfaces.md §4)
-if [[ -n "${DETECTOR_MODEL:-}" ]]; then
-  python -m srsi.detector --model "$DETECTOR_MODEL" --zeek-dir "$ZEEK_DIR" \
-    --out "$GW_DIR/flows.jsonl" >> "$GW_DIR/detector.log" 2>&1 &
-  log "detetor iniciado com o modelo $DETECTOR_MODEL"
-fi
+# 5. Seleção do método de deteção
 
-# 6. Zeek (diretório de trabalho = diretório dos logs)
+DETECTION_MODE=${DETECTION_MODE:-ml}
+ZEEK_SCRIPTS=(/opt/srsi/zeek/local.zeek)
+
+case "$DETECTION_MODE" in
+
+  ml)
+
+    if [[ -n "${DETECTOR_MODEL:-}" ]]; then
+
+      python -m srsi.detector \
+        --model "$DETECTOR_MODEL" \
+        --zeek-dir "$ZEEK_DIR" \
+        --out "$GW_DIR/flows.jsonl" \
+        >> "$GW_DIR/detector.log" 2>&1 &
+
+      log "detetor iniciado com o modelo $DETECTOR_MODEL"
+
+      if [[ "${DECISION_ENABLED:-0}" == "1" ]]; then
+
+        python -m srsi.decision_service \
+          --flows "$GW_DIR/flows.jsonl" \
+          --out "$GW_DIR/decisions.jsonl" \
+          --k "${DECISION_K:-3}" \
+          --w "${DECISION_W:-10}" \
+          --timeout-s "${DECISION_TIMEOUT_S:-300}" \
+          >> "$GW_DIR/decision.log" 2>&1 &
+
+        log "serviço de decisão e contenção iniciado"
+
+      fi
+    fi
+    ;;
+
+  baseline)
+
+    ZEEK_SCRIPTS+=(/opt/srsi/zeek/baseline.zeek)
+
+    if [[ "${DECISION_ENABLED:-0}" == "1" ]]; then
+
+      if [[ "${DECISION_TIMEOUT_S:-300}" != "300" ]]; then
+        log "ERRO: a baseline está configurada para 300s"
+        exit 1
+      fi
+
+      python -m srsi.baseline_service \
+        --notices "$ZEEK_DIR/notice.log" \
+        --out "$GW_DIR/decisions.jsonl" \
+        --timeout-s "${DECISION_TIMEOUT_S:-300}" \
+        >> "$GW_DIR/baseline.log" 2>&1 &
+
+      log "serviço da baseline Zeek iniciado"
+
+    fi
+    ;;
+
+  *)
+    log "ERRO: modo de deteção inválido"
+    exit 1
+    ;;
+
+esac
+
+# 6. Zeek
 cd "$ZEEK_DIR"
+
+log "modo de deteção: $DETECTION_MODE"
 log "a iniciar o Zeek em $MON ($(zeek --version))"
-exec zeek -C -i "$MON" /opt/srsi/zeek/local.zeek \
+
+exec zeek -C -i "$MON" "${ZEEK_SCRIPTS[@]}" \
      "ConnInterim::every=${ZEEK_INTERIM_EVERY:-30sec}"
