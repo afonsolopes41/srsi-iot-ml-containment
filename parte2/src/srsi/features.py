@@ -7,10 +7,77 @@ from typing import List, Union
 import pandas as pd
 import numpy as np
 
+class FeaturePipeline:
+    """Transformação determinística comum a treino e gateway."""
+
+
+    def __init__(self, use_port: bool = False):
+        self.porta = use_port
+        self.features: list[str] = []
+        self.min: dict[str, float] = {}
+        self.max: dict[str, float] = {}
+        self.categories: dict[str, list[str]] = {}
+
+    def fit(self, df: pd.DataFrame) -> FeaturePipeline:
+        for column in df.columns:
+            if pd.api.types.is_numeric_dtype(df[column]):
+                values = pd.to_numeric(df.get(column), errors="coerce").to_numpy(dtype=float)
+                values = values[np.isfinite(values)]
+                minimum = float(values.min()) if len(values) else 0.0
+                maximum = float(values.max()) if len(values) else minimum
+                if maximum == minimum:
+                    maximum = minimum + 1.0
+                self.min[column] = minimum
+                self.max[column] = maximum
+                self.features.append(column)
+            else:
+                values = df.get(column, pd.Series(dtype=str)).fillna("-").astype(str)
+                self.categories[column] = sorted(set(values.tolist()))
+                self.features.extend(f"{column}={category}" for category in self.categories[column])
+    
+        #if self.porta:
+        #    self.features.extend(f"resp_port={category}" for category in self._port_categories)
+        return self
+
+    def transform(self, df: pd.DataFrame) -> np.ndarray:
+        if not self.features:
+            raise RuntimeError("FeaturePipeline não foi ajustada")
+
+        columns: list[np.ndarray] = []    
+        for column in df.columns:
+            if pd.api.types.is_numeric_dtype(df[column]):
+                values = pd.to_numeric(
+                    df.get(column, pd.Series(np.nan, index=df.index)), errors="coerce"
+                ).to_numpy(dtype=float)
+                values = np.nan_to_num(values, nan=0.0, posinf=0.0, neginf=0.0)
+                minimum = self.min[column]
+                maximum = self.max[column]
+                columns.append(np.clip((values - minimum) / (maximum - minimum), 0.0, 1.0))
+ 
+            else:
+                values = df.get(column, pd.Series("-", index=df.index)).fillna("-").astype(str).to_numpy()
+                for category in self.categories[column]:
+                    columns.append((values == category).astype(float))
+
+        #if self.use_port:
+        #    ports = pd.to_numeric(
+        #        df.get("resp_p", pd.Series(-1, index=df.index)), errors="coerce"
+        #    ).fillna(-1).to_numpy(dtype=float)
+        #    columns.extend([
+        #        ((ports >= 0) & (ports <= 1023)).astype(float),
+        #        ((ports >= 1024) & (ports <= 49151)).astype(float),
+        #        ((ports >= 49152) & (ports <= 65535)).astype(float),
+        #    ])
+
+        if not len(df):
+            return np.empty((0, len(columns)), dtype=float)
+        return np.column_stack(columns).astype(float)
+
+
 def top_features(data: pd.DataFrame) -> pd.DataFrame:
 
     labels = data["label"].astype("int")
-    features_data = data.drop(columns=["label", "capture", "detailed_label", "partial", "history"])
+    features_data = data.drop(columns=["label", "capture", "detailed_label", "partial", "history", "uid", "orig_h", "resp_h",])
     
     results = []
     for column in features_data.columns:
@@ -34,14 +101,3 @@ def top_features(data: pd.DataFrame) -> pd.DataFrame:
 
     ranking = pd.DataFrame(results).sort_values("association_score", ascending=False, ignore_index=True)
     return ranking.head(min(5, len(ranking)))
-
-def read_split(split_name: str) -> List[str]:
-    with open(Path("./splits.json"), "r", encoding="utf-8") as split_file:
-        splits = json.load(split_file)
-    return splits.get(split_name)
-
-def load_split(captures: List[str]) -> pd.DataFrame:
-    frames = []
-    for capture in captures:
-        frames.append(pd.read_parquet(Path("./processed") / f"{capture}.parquet"))
-    return pd.concat(frames, ignore_index=True)

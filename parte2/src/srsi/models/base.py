@@ -26,16 +26,9 @@ from pathlib import Path
 from typing import Any, Protocol
 
 import joblib
-from narwhals import List
 import numpy as np
 import pandas as pd
 import sklearn
-from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import OneHotEncoder
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.impute import SimpleImputer
-from sklearn.pipeline import Pipeline
-import features
 
 BUNDLE_FORMAT = 1
 
@@ -55,45 +48,6 @@ class RFScore:
     def __call__(self, X: np.ndarray) -> np.ndarray:
         classes = list(self.estimator.classes_)
         return self.estimator.predict_proba(X)[:, classes.index(1)]
-
-    FPR = 0.01
-    
-    def build_model():
-    
-        data_treino = features.load_split(features.read_split("treino"))
-        
-        selected_features = features.top_features(data_treino)["feature"].tolist()
-        print(f"Features selecionadas: {selected_features}")
-        input()
-        
-        numeric_features = data_treino[selected_features].select_dtypes(include="number").columns.tolist()
-        categorical_features = [column for column in selected_features if column not in numeric_features]
-        
-        transformers = []
-        if numeric_features:
-            transformers.append(("numeric", SimpleImputer(strategy="median"), numeric_features))
-        if categorical_features:
-            categorical_pipeline = Pipeline(
-                steps=[
-                    ("imputer",SimpleImputer(strategy="constant", fill_value="__missing__")),
-                    ("encoder", OneHotEncoder(handle_unknown="ignore"))])
-            transformers.append(("categorical", categorical_pipeline, categorical_features))
-        
-        modelo = Pipeline(steps=[
-                ("preprocessor", ColumnTransformer(transformers=transformers)),
-                ("classifier", RandomForestClassifier(
-                        n_estimators=100,                    
-                        class_weight="balanced_subsample",
-                        random_state=42,
-                        n_jobs=-1,
-                        verbose=1,
-                    )
-                )])
-        
-        modelo.fit(data_treino[selected_features], data_treino["label"])
-        print("\nhum")
-        
-        return
 
 
 class IFScore:
@@ -170,8 +124,7 @@ def save_bundle(bundle: ModelBundle, out_dir: str | Path, **meta: Any) -> Path:
         **meta,
     }
     joblib.dump(bundle, out / "bundle.joblib", compress=3)
-    (out / "meta.json").write_text(json.dumps(bundle.meta, indent=2, ensure_ascii=False) + "\n",
-                                   encoding="utf-8")
+    (out / "meta.json").write_text(json.dumps(bundle.meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return out
 
 
