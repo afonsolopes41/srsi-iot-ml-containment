@@ -30,15 +30,16 @@ class Containment:
         if ip_address(ip) not in self.rede_iot:
             raise ValueError("IP fora da rede IoT")
 
-    # Consultar os IPs em quarentena
-    def consultar_quarentena(self):
+    # Consultar os detalhes dos dispositivos em quarentena
+    def consultar_detalhes_quarentena(self):
 
         resultado = self.executar(
             ["-j", "list", "set"] + self.set_nft
         )
 
         dados = json.loads(resultado)
-        ips = set()
+
+        dispositivos = {}
 
         for objeto in dados["nftables"]:
 
@@ -49,14 +50,33 @@ class Containment:
                 for elemento in elementos:
 
                     if isinstance(elemento, str):
-                        ips.add(elemento)
+
+                        dispositivos[elemento] = {
+                            "timeout": None,
+                            "expires": None
+                        }
 
                     elif "elem" in elemento:
-                        ips.add(elemento["elem"]["val"])
 
-                return ips
+                        info = elemento["elem"]
+
+                        ip = info["val"]
+
+                        dispositivos[ip] = {
+                            "timeout": info.get("timeout"),
+                            "expires": info.get("expires")
+                        }
+
+                return dispositivos
 
         raise RuntimeError("Set de quarentena não encontrado")
+
+    # Consultar apenas os IPs em quarentena
+    def consultar_quarentena(self):
+
+        dispositivos = self.consultar_detalhes_quarentena()
+
+        return set(dispositivos.keys())
 
     # Verificar se um IP está em quarentena
     def em_quarentena(self, ip):

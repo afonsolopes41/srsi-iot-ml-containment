@@ -1,0 +1,43 @@
+services:
+
+  gateway:
+    networks:
+      iot4:
+        ipv4_address: 10.10.4.254
+        mac_address: "02:00:0a:0a:04:fe"
+
+  device3:
+    build: ./node
+    image: srsi/node:0.1
+    hostname: device3
+    cap_add: [NET_ADMIN, NET_RAW]
+
+    volumes:
+      - ./logs:/logs
+
+    depends_on: [gateway]
+
+    init: true
+
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: "1"
+      net.ipv6.conf.default.disable_ipv6: "1"
+
+    environment:
+      ROLE: device
+      GATEWAY: 10.10.4.254
+      SERVER: 10.20.0.10
+      HEARTBEAT_S: "5"
+
+    networks:
+      iot4:
+        ipv4_address: 10.10.4.10
+        mac_address: "02:00:0a:0a:04:0a"
+
+networks:
+
+  iot4:
+    ipam:
+      config:
+        - subnet: 10.10.4.0/24
+          gateway: 10.10.4.1

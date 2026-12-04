@@ -1,0 +1,14 @@
+﻿table inet srsi {
+	set quarantine {
+		type ipv4_addr
+		timeout 5m
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy accept;
+		ip saddr @quarantine counter packets 293 bytes 17484 drop comment "srsi-quarentena-origem"
+		ip daddr @quarantine counter packets 8 bytes 416 drop comment "srsi-quarentena-destino"
+		ct state established,related counter packets 15232 bytes 1629627 accept comment "srsi-estabelecidas"
+		counter packets 1370 bytes 82192 accept comment "srsi-novas"
+	}
+}

@@ -1,0 +1,1 @@
+{"orig_h": "10.10.1.10", "model": "simulado", "uids": ["ZTA4_F1", "ZTA4_F2", "ZTA4_F3"], "k": 3, "w": 10, "n_flagged": 3, "quarantine_t": 1796420948.9381535, "release_t": 1796420979.1098416, "operator": "admin", "reason": "Falso positivo num dispositivo legitimo e critico", "status": "pending_review", "simulated": true, "eligible_for_training": false}

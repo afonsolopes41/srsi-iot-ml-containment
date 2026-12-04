@@ -19,21 +19,39 @@ class DecisionService:
         self.decision = DecisionEngine(k, w, timeout_s)
         self.containment = Containment()
 
+        self.expiracao_prevista = {}
+
     # Sincronizar a decisão com o nftables
     def sincronizar(self):
 
         ips_nft = self.containment.consultar_quarentena()
         ips_decision = self.decision.quarentena.copy()
 
+        agora = time.time()
+
         # Dispositivos que entraram em quarentena
         for ip in ips_nft - ips_decision:
 
             self.decision.colocar_em_quarentena(ip)
 
+        # Verificar se algum bloqueio ultrapassou
+        # o instante previsto de expiração
+        for ip in ips_nft:
+            if ip in self.expiracao_prevista:
+                if agora >= self.expiracao_prevista[ip]:
+                    self.expiracao_prevista.pop(ip)
+
         # Dispositivos que saíram da quarentena
         for ip in ips_decision - ips_nft:
+            expiracao = self.expiracao_prevista.pop(ip, None)
 
-            self.decision.libertar(ip, time.time())
+            if expiracao is not None:
+                t_libertacao = min(agora, expiracao)
+
+            else:
+                t_libertacao = agora
+
+            self.decision.libertar(ip, t_libertacao)
 
     # Processar um fluxo recebido do detetor
     def processar(self, fluxo):
@@ -53,9 +71,7 @@ class DecisionService:
         resultado["t"] = time.time()
 
         # Aplicar o bloqueio
-        t_applied = self.containment.bloquear(
-            ip, resultado["timeout_s"]
-        )
+        t_applied = self.containment.bloquear(ip, resultado["timeout_s"])
 
         # Caso o dispositivo já esteja bloqueado
         if t_applied is None:
@@ -66,13 +82,13 @@ class DecisionService:
         # Registar a quarentena na decisão
         self.decision.colocar_em_quarentena(ip)
 
+        # Guardar a referência temporal da expiração
+        self.expiracao_prevista[ip] = t_applied + resultado["timeout_s"]
+
         # Instante de confirmação do bloqueio
         resultado["t_applied"] = t_applied
 
         return resultado
-
-
-
 def seguir_fluxos(path, fila):
 
     try:
@@ -87,16 +103,10 @@ def main():
 
     parser = argparse.ArgumentParser()
 
-    parser.add_argument(
-        "--flows",
-        type=Path,
-        default=Path("/logs/gateway/flows.jsonl")
-    )
+    parser.add_argument("--flows", type=Path, default=Path("/logs/gateway/flows.jsonl"))
 
     parser.add_argument(
-        "--out",
-        type=Path,
-        default=Path("/logs/gateway/decisions.jsonl")
+        "--out", type=Path, default=Path("/logs/gateway/decisions.jsonl")
     )
 
     parser.add_argument("--k", type=int, default=3)
@@ -108,29 +118,19 @@ def main():
     if args.timeout_s <= 0:
         parser.error("O timeout deve ser positivo")
 
-    servico = DecisionService(
-        k=args.k,
-        w=args.w,
-        timeout_s=args.timeout_s
-    )
+    servico = DecisionService(k=args.k, w=args.w, timeout_s=args.timeout_s)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
 
     fila = queue.Queue()
 
     leitor = threading.Thread(
-        target=seguir_fluxos,
-        args=(args.flows, fila),
-        daemon=True
+        target=seguir_fluxos, args=(args.flows, fila), daemon=True
     )
 
     leitor.start()
 
-    print(
-        f"[decisao] k={args.k}, w={args.w}, "
-        f"timeout={args.timeout_s}s",
-        flush=True
-    )
+    print(f"[decisao] k={args.k}, w={args.w}, timeout={args.timeout_s}s", flush=True)
 
     servico.sincronizar()
 
@@ -157,11 +157,7 @@ def main():
                 out.write(json.dumps(resultado) + "\n")
                 out.flush()
 
-                print(
-                    f"[decisao] IP {resultado['orig_h']} "
-                    f"em quarentena",
-                    flush=True
-                )
+                print(f"[decisao] IP {resultado['orig_h']} em quarentena", flush=True)
 
 
 if __name__ == "__main__":
