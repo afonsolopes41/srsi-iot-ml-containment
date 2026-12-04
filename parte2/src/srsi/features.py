@@ -11,12 +11,13 @@ class FeaturePipeline:
     """Transformação determinística comum a treino e gateway."""
 
 
-    def __init__(self, use_port: bool = False):
-        self.porta = use_port
+    def __init__(self, usar_porta: bool):
+        self.usar_porta = usar_porta
         self.features: list[str] = []
         self.min: dict[str, float] = {}
         self.max: dict[str, float] = {}
         self.categories: dict[str, list[str]] = {}
+        self.port_categories: list[str] = ["well-known", "registered", "dynamic"]
 
     def fit(self, df: pd.DataFrame) -> FeaturePipeline:
         for column in df.columns:
@@ -34,9 +35,9 @@ class FeaturePipeline:
                 values = df.get(column, pd.Series(dtype=str)).fillna("-").astype(str)
                 self.categories[column] = sorted(set(values.tolist()))
                 self.features.extend(f"{column}={category}" for category in self.categories[column])
-    
-        #if self.porta:
-        #    self.features.extend(f"resp_port={category}" for category in self._port_categories)
+
+        if self.usar_porta:
+            self.features.extend(f"resp_port={category}" for category in self.port_categories)
         return self
 
     def transform(self, df: pd.DataFrame) -> np.ndarray:
@@ -59,15 +60,15 @@ class FeaturePipeline:
                 for category in self.categories[column]:
                     columns.append((values == category).astype(float))
 
-        #if self.use_port:
-        #    ports = pd.to_numeric(
-        #        df.get("resp_p", pd.Series(-1, index=df.index)), errors="coerce"
-        #    ).fillna(-1).to_numpy(dtype=float)
-        #    columns.extend([
-        #        ((ports >= 0) & (ports <= 1023)).astype(float),
-        #        ((ports >= 1024) & (ports <= 49151)).astype(float),
-        #        ((ports >= 49152) & (ports <= 65535)).astype(float),
-        #    ])
+        if self.usar_porta:
+            ports = pd.to_numeric(
+                df.get("resp_p", pd.Series(-1, index=df.index)), errors="coerce"
+            ).fillna(-1).to_numpy(dtype=float)
+            columns.extend([
+                ((ports >= 0) & (ports <= 1023)).astype(float),
+                ((ports >= 1024) & (ports <= 49151)).astype(float),
+                ((ports >= 49152) & (ports <= 65535)).astype(float),
+            ])
 
         if not len(df):
             return np.empty((0, len(columns)), dtype=float)
