@@ -8,8 +8,6 @@ import pandas as pd
 import numpy as np
 
 class FeaturePipeline:
-    """Transformação determinística comum a treino e gateway."""
-
 
     def __init__(self, usar_porta: bool):
         self.usar_porta = usar_porta
