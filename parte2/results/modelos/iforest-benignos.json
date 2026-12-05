@@ -1,0 +1,62 @@
+{
+  "modelo": "iforest-benignos",
+  "variante": "semi-supervisionado",
+  "limiar": 0.7180532544894216,
+  "target_fpr": 0.01,
+  "validacao": {
+    "fluxos": 56976,
+    "benignos": 5039,
+    "maliciosos": 51937,
+    "fpr": 0.010517959912681087,
+    "recall": 1.9254096308989737e-05,
+    "precisao": 0.018518518518518517,
+    "f1": 3.8468196418610914e-05,
+    "auc": 0.0682655455726138,
+    "inferencia_us_por_fluxo": 6.504626877983299,
+    "por_captura": {
+      "CTU-Honeypot-Capture-5-1": {
+        "fluxos": 1374,
+        "fpr": 0.034934497816593885,
+        "recall": null
+      },
+      "CTU-IoT-Malware-Capture-49-1": {
+        "fluxos": 55602,
+        "fpr": 0.001364256480218281,
+        "recall": 1.9254096308989737e-05
+      }
+    }
+  },
+  "teste": {
+    "fluxos": 29770,
+    "benignos": 8518,
+    "maliciosos": 21252,
+    "fpr": 0.00011739845034045551,
+    "recall": 0.018351214003387916,
+    "precisao": 0.9974424552429667,
+    "f1": 0.03603936607679157,
+    "auc": 0.5563395754263941,
+    "inferencia_us_por_fluxo": 6.358213637890572,
+    "por_captura": {
+      "CTU-Honeypot-Capture-7-1": {
+        "fluxos": 130,
+        "fpr": 0.0,
+        "recall": null
+      },
+      "CTU-IoT-Malware-Capture-20-1": {
+        "fluxos": 3209,
+        "fpr": 0.0,
+        "recall": 0.0625
+      },
+      "CTU-IoT-Malware-Capture-21-1": {
+        "fluxos": 3286,
+        "fpr": 0.0,
+        "recall": 0.07142857142857142
+      },
+      "CTU-IoT-Malware-Capture-34-1": {
+        "fluxos": 23145,
+        "fpr": 0.0005200208008320333,
+        "recall": 0.018282913957214212
+      }
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "modelo": "rf",
+  "variante": "supervisionado",
+  "limiar": 0.5495531461297681,
+  "target_fpr": 0.01,
+  "validacao": {
+    "fluxos": 56976,
+    "benignos": 5039,
+    "maliciosos": 51937,
+    "fpr": 0.031752331811867436,
+    "recall": 0.9993453607254944,
+    "precisao": 0.996926800222807,
+    "f1": 0.9981346153846153,
+    "auc": 0.9995287465358246,
+    "inferencia_us_por_fluxo": 3.4718060235896457,
+    "por_captura": {
+      "CTU-Honeypot-Capture-5-1": {
+        "fluxos": 1374,
+        "fpr": 0.11353711790393013,
+        "recall": null
+      },
+      "CTU-IoT-Malware-Capture-49-1": {
+        "fluxos": 55602,
+        "fpr": 0.001091405184174625,
+        "recall": 0.9993453607254944
+      }
+    }
+  },
+  "teste": {
+    "fluxos": 29770,
+    "benignos": 8518,
+    "maliciosos": 21252,
+    "fpr": 0.002582765907490021,
+    "recall": 0.12234142668925278,
+    "precisao": 0.9916094584286804,
+    "f1": 0.21781017005947892,
+    "auc": 0.9819055412466298,
+    "inferencia_us_por_fluxo": 3.808523715148408,
+    "por_captura": {
+      "CTU-Honeypot-Capture-7-1": {
+        "fluxos": 130,
+        "fpr": 0.015384615384615385,
+        "recall": null
+      },
+      "CTU-IoT-Malware-Capture-20-1": {
+        "fluxos": 3209,
+        "fpr": 0.0,
+        "recall": 0.0625
+      },
+      "CTU-IoT-Malware-Capture-21-1": {
+        "fluxos": 3286,
+        "fpr": 0.0,
+        "recall": 0.07142857142857142
+      },
+      "CTU-IoT-Malware-Capture-34-1": {
+        "fluxos": 23145,
+        "fpr": 0.010400416016640665,
+        "recall": 0.12242013005371784
+      }
+    }
+  },
+  "importancia_features": {
+    "proto=tcp": 0.1727,
+    "orig_ip_bytes": 0.1428,
+    "orig_pkts": 0.1242,
+    "proto=udp": 0.1082,
+    "duration": 0.0963,
+    "resp_port=dynamic": 0.0655,
+    "orig_bytes": 0.064,
+    "resp_port=well-known": 0.0486,
+    "conn_state=S0": 0.0351,
+    "conn_state=RSTOS0": 0.0287,
+    "resp_ip_bytes": 0.021,
+    "proto=icmp": 0.02,
+    "resp_port=registered": 0.0187,
+    "resp_pkts": 0.0163,
+    "conn_state=OTH": 0.0104,
+    "conn_state=REJ": 0.006,
+    "resp_bytes": 0.0048,
+    "service=dns": 0.0037,
+    "conn_state=RSTO": 0.0034,
+    "conn_state=SF": 0.0033,
+    "service=-": 0.003,
+    "service=ssh": 0.001,
+    "conn_state=RSTRH": 0.0005,
+    "conn_state=S3": 0.0004,
+    "service=http": 0.0003,
+    "service=irc": 0.0003,
+    "conn_state=RSTR": 0.0002,
+    "conn_state=S2": 0.0002,
+    "conn_state=SH": 0.0002,
+    "conn_state=S1": 0.0001,
+    "missed_bytes": 0.0,
+    "service=dhcp": 0.0,
+    "service=ssl": 0.0,
+    "conn_state=SHR": 0.0
+  }
+}
