@@ -14,12 +14,15 @@ from srsi.containment import Containment
 
 class DecisionService:
 
-    def __init__(self, k=3, w=10, timeout_s=300):
+    def __init__(self, k=3, w=10, timeout_s=300, intervalo_sync=0.5):
 
         self.decision = DecisionEngine(k, w, timeout_s)
         self.containment = Containment()
 
         self.expiracao_prevista = {}
+
+        self.intervalo_sync = intervalo_sync
+        self.ultima_sync = float("-inf")
 
     # Sincronizar a decisão com o nftables
     def sincronizar(self):
@@ -53,11 +56,20 @@ class DecisionService:
 
             self.decision.libertar(ip, t_libertacao)
 
+    # Sincronizar no máximo a cada intervalo_sync segundos (evita um "nft list" por fluxo)
+    def sincronizar_se_preciso(self):
+
+        agora = time.monotonic()
+
+        if agora - self.ultima_sync >= self.intervalo_sync:
+            self.sincronizar()
+            self.ultima_sync = agora
+
     # Processar um fluxo recebido do detetor
     def processar(self, fluxo):
 
         # Consultar o estado real da firewall
-        self.sincronizar()
+        self.sincronizar_se_preciso()
 
         # Aplicar a regra de decisão
         resultado = self.decision.processar(fluxo)
@@ -144,7 +156,7 @@ def main():
             except queue.Empty:
 
                 # Verificar libertações mesmo sem novos fluxos
-                servico.sincronizar()
+                servico.sincronizar_se_preciso()
                 continue
 
             if isinstance(fluxo, Exception):

@@ -24,11 +24,16 @@ class DecisionEngine:
 
     def processar(self, fluxo):
 
-        ip = fluxo["orig_h"]
-        uid = fluxo["uid"]
+        ip = fluxo.get("orig_h")
+        uid = fluxo.get("uid")
 
-        # Apenas dispositivos da rede IoT
-        if ip_address(ip) not in self.rede_iot:
+        # Apenas dispositivos da rede IoT (ignorar registos sem IP válido, ex. "-")
+        try:
+            if ip_address(ip) not in self.rede_iot:
+                return None
+        except (TypeError, ValueError):
+            return None
+        if not uid:
             return None
 
         # Ignorar dispositivos em quarentena
