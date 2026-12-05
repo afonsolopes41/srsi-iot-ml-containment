@@ -123,7 +123,7 @@ parte2/
   results/                 métricas e figuras (versionadas)
   tests/                   pytest
   scripts/                 smoke_test.sh, utilitários
-  relatorio/               relatório da Parte 2 e guião do vídeo
+  relatorio/               relatório da Parte 2
   data/processed/          IoT-23 convertido (Parquet, versionado)
   data/raw/, pcaps/, logs/ não versionados
 ```
