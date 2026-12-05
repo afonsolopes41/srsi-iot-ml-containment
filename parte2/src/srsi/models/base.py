@@ -20,7 +20,6 @@ import datetime as _dt
 import hashlib
 import json
 import platform
-import sys
 import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -30,10 +29,6 @@ import joblib
 import numpy as np
 import pandas as pd
 import sklearn
-
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from src.srsi.features import FeaturePipeline
 
 BUNDLE_FORMAT = 1
 
@@ -88,7 +83,7 @@ class ModelBundle:
     name: str                      # "rf" | "iforest" | "autoencoder" | "baseline" | ...
     scorer: Any                    # um dos adaptadores acima (callable)
     threshold: float               # fluxo sinalizado se score >= threshold
-    features: FeaturePipeline | None = None   # None => scorer recebe o DataFrame canónico
+    features: FeatureTransformer | None = None   # None => scorer recebe o DataFrame canónico
     meta: dict = field(default_factory=dict)     # ver save_bundle
 
     def score(self, df: pd.DataFrame) -> np.ndarray:
@@ -101,7 +96,7 @@ class ModelBundle:
         return self.score(df) >= self.threshold
 
 
-def _features_hash(features: FeaturePipeline | None) -> str | None:
+def _features_hash(features: FeatureTransformer | None) -> str | None:
     if features is None:
         return None
     names = ",".join(getattr(features, "feature_names_", []))
@@ -129,7 +124,8 @@ def save_bundle(bundle: ModelBundle, out_dir: str | Path, **meta: Any) -> Path:
         **meta,
     }
     joblib.dump(bundle, out / "bundle.joblib", compress=3)
-    (out / "meta.json").write_text(json.dumps(bundle.meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (out / "meta.json").write_text(json.dumps(bundle.meta, indent=2, ensure_ascii=False) + "\n",
+                                   encoding="utf-8")
     return out
 
 

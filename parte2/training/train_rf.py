@@ -1,56 +1,50 @@
+"""Treina e valida a Random Forest com divisão por captura (Eq. rf do relatório).
+
+Autor original: Rafael Silva. Correções: a pipeline é ajustada só no treino e reutilizada,
+o bundle guarda o ``RFScore`` (e não as previsões), o limiar é o percentil 99 dos benignos
+da validação (FPR 1 %) e as features excluem ``ts`` e as portas em bruto.
+
+Uso (na pasta parte2/):
+    python training/train_rf.py               # com a categoria da porta  -> models/rf
+    python training/train_rf.py --sem-porta   # sem informação de porta   -> models/rf-sem-porta
+"""
 from __future__ import annotations
 
 import argparse
-import json
-import sys
-from pathlib import Path
 
-import pandas as pd
+from comum import SEED, FeaturePipeline, avaliar, carregar, gravar, limiar_fpr
 from sklearn.ensemble import RandomForestClassifier
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from src.srsi.features import FeaturePipeline, top_features
-from src.srsi.models import ModelBundle, RFScore, save_bundle
+from srsi.models import ModelBundle, RFScore
 
 
-def main():
-    
-    usar_porta = True
-    
-    splits = json.load(open(Path(ROOT / "data/splits.json"), "r", encoding="utf-8"))
-    data = []
-    for capture in splits.get("treino"):
-        data.append(pd.read_parquet(Path(ROOT / "data/processed") / f"{capture}.parquet"))
-    data = pd.concat(data, ignore_index=True)
-    selected_features = top_features(data)["feature"].tolist()
-    data_treino = data[selected_features]
-    
-    pipeline_treino = FeaturePipeline(usar_porta=usar_porta).fit(data_treino)
-    data_treino = pipeline_treino.transform(data_treino)
-    rf = RandomForestClassifier(n_estimators=200, class_weight="balanced_subsample", random_state=42, n_jobs=-1, verbose=1)
-    rf.fit(data_treino, data["label"].astype(int).to_numpy())
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--sem-porta", action="store_true")
+    ap.add_argument("--arvores", type=int, default=100)
+    args = ap.parse_args()
+    usar_porta = not args.sem_porta
 
-    data_validacao = []
-    for capture in splits.get("validacao"):
-        data_validacao.append(pd.read_parquet(Path(ROOT / "data/processed") / f"{capture}.parquet"))
-    data_validacao = pd.concat(data_validacao, ignore_index=True)
-    data_validacao = data_validacao[selected_features]
-    pipeline_validacao = FeaturePipeline(usar_porta=usar_porta).fit(data_validacao)
-    data_validacao = pipeline_validacao.transform(data_validacao)
-    scores = RFScore(rf)
-    #scores = RFScore.__call__(scores, data_validacao)
-    
-    # funcao das metrics
-    
-    RFBundle = ModelBundle(
-        name="rf" if usar_porta else "rf-sem-porta",
-        scorer=scores,
-        threshold=0.01,
-        features=FeaturePipeline(usar_porta=usar_porta).fit(data[selected_features]).transform(data[selected_features])
-    )
+    treino = carregar("treino")
+    pipeline = FeaturePipeline(usar_porta=usar_porta).fit(treino)          # fit SÓ no treino
+    X, y = pipeline.transform(treino), treino["label"].astype(int).to_numpy()
 
-    save_bundle(RFBundle, Path(ROOT / "src/srsi/models") / RFBundle.name)
+    rf = RandomForestClassifier(n_estimators=args.arvores, class_weight="balanced_subsample",
+                                max_depth=20, min_samples_leaf=2, max_samples=0.5,
+                                random_state=SEED, n_jobs=-1)
+    rf.fit(X, y)
+
+    val = carregar("validacao")
+    scorer = RFScore(rf)
+    s_val = scorer(pipeline.transform(val))                                  # mesma pipeline
+    limiar = limiar_fpr(s_val[val["label"].astype(int).to_numpy() == 0])
+
+    bundle = ModelBundle(name="rf" if usar_porta else "rf-sem-porta", scorer=scorer,
+                         threshold=limiar, features=pipeline)
+    gravar(bundle, author="Rafael Silva", notes="RandomForest supervisionada (balanced_subsample)")
+    importancias = dict(sorted(zip(pipeline.feature_names_, rf.feature_importances_.round(4).tolist()),
+                               key=lambda kv: -kv[1]))
+    avaliar(bundle, "supervisionado", {"importancia_features": importancias})
 
 
 if __name__ == "__main__":
