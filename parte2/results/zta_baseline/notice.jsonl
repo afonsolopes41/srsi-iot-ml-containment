@@ -1,0 +1,2 @@
+{"ts":1796421417.638048,"note":"Scan::Port_Scan","msg":"10.10.3.10 scanned at least 250 unique ports on host 10.20.0.10 in 0m0s","sub":"local","src":"10.10.3.10","actions":["Notice::ACTION_LOG"],"email_dest":[],"suppress_for":300.0}
+{"ts":1796422005.261273,"note":"Scan::Port_Scan","msg":"10.10.3.10 scanned at least 250 unique ports on host 10.20.0.10 in 0m0s","sub":"local","src":"10.10.3.10","actions":["Notice::ACTION_LOG"],"email_dest":[],"suppress_for":300.0}
