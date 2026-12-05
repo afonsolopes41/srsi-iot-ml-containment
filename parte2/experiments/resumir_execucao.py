@@ -60,6 +60,9 @@ def main(pasta: str) -> dict:
     q_disp = [x for x in dec if x["orig_h"] == ip and (t_ataque is not None and x["t_applied"] >= t_ataque)]
     indevidas = [x for x in dec if x not in q_disp]
     t_c = (min(x["t_applied"] for x in q_disp) - t_ataque) if q_disp else None
+    if t_det is None and not flows and q_disp:
+        # baseline do Zeek: não há scores por fluxo; a deteção é o instante da decisão (notice)
+        t_det = min(x["t"] for x in q_disp) - t_ataque
 
     st = pd.DataFrame(jsonl(d / "docker_stats.jsonl"))
     cpu = st["CPUPerc"].str.rstrip("%").astype(float) if len(st) else pd.Series(dtype=float)
@@ -74,6 +77,7 @@ def main(pasta: str) -> dict:
         "sinalizados_antes_do_ataque": len(antes),
         "T_deteccao_s": r(t_det), "T_c_s": r(t_c),
         "T_resposta_s": r(t_c - t_det) if t_c is not None and t_det is not None else None,
+        "quarentenas_dispositivo": len(q_disp),
         "quarentenas_indevidas": len(indevidas),
         "decisao_integrada": (d / "gateway" / "decisions.jsonl").exists(),
         "cpu_media_pct": r(cpu.mean(), 2), "cpu_max_pct": r(cpu.max(), 2),
