@@ -1,0 +1,183 @@
+{
+  "precision": 0.36363636363636365,
+  "recall": 0.0003764351590438547,
+  "f1": 0.0007520917551941337,
+  "fpr": 0.001643578304766377,
+  "pam": 0.0007389989922741015,
+  "pam_detected": 0.0007389989922741015,
+  "pam_actual": 0.713873026536782,
+  "auc": 0.3293106079277563,
+  "confusion_matrix": {
+    "TP": 8,
+    "FP": 14,
+    "TN": 8504,
+    "FN": 21244
+  },
+  "total_samples": 29770,
+  "model_name": "iforest",
+  "threshold_used": 0.7365652064122695,
+  "target_fpr": 0.01,
+  "use_port": true,
+  "split": "teste",
+  "test_captures": [
+    "CTU-Honeypot-Capture-7-1",
+    "CTU-IoT-Malware-Capture-20-1",
+    "CTU-IoT-Malware-Capture-21-1",
+    "CTU-IoT-Malware-Capture-34-1"
+  ],
+  "por_captura": {
+    "CTU-Honeypot-Capture-7-1": {
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "fpr": 0.007692307692307693,
+      "pam": 0.007692307692307693,
+      "pam_detected": 0.007692307692307693,
+      "pam_actual": 0.0,
+      "auc": null,
+      "confusion_matrix": {
+        "TP": 0,
+        "FP": 1,
+        "TN": 129,
+        "FN": 0
+      },
+      "total_samples": 130
+    },
+    "CTU-IoT-Malware-Capture-20-1": {
+      "precision": 1.0,
+      "recall": 0.125,
+      "f1": 0.2222222222222222,
+      "fpr": 0.0,
+      "pam": 0.0006232471174820816,
+      "pam_detected": 0.0006232471174820816,
+      "pam_actual": 0.004985976939856653,
+      "auc": 0.14240134669589727,
+      "confusion_matrix": {
+        "TP": 2,
+        "FP": 0,
+        "TN": 3193,
+        "FN": 14
+      },
+      "total_samples": 3209
+    },
+    "CTU-IoT-Malware-Capture-21-1": {
+      "precision": 1.0,
+      "recall": 0.21428571428571427,
+      "f1": 0.35294117647058826,
+      "fpr": 0.0,
+      "pam": 0.0009129640900791236,
+      "pam_detected": 0.0009129640900791236,
+      "pam_actual": 0.00426049908703591,
+      "auc": 0.2365743974851554,
+      "confusion_matrix": {
+        "TP": 3,
+        "FP": 0,
+        "TN": 3272,
+        "FN": 11
+      },
+      "total_samples": 3286
+    },
+    "CTU-IoT-Malware-Capture-34-1": {
+      "precision": 0.1875,
+      "recall": 0.0001413627367825841,
+      "f1": 0.00028251247763442887,
+      "fpr": 0.006760270410816433,
+      "pam": 0.0006912940159861741,
+      "pam_detected": 0.0006912940159861741,
+      "pam_actual": 0.9169151004536616,
+      "auc": 0.45895900862893435,
+      "confusion_matrix": {
+        "TP": 3,
+        "FP": 13,
+        "TN": 1910,
+        "FN": 21219
+      },
+      "total_samples": 23145
+    }
+  },
+  "recall_por_tipo": {
+    "C&C": {
+      "n": 6706,
+      "detected": 3,
+      "recall": 0.000447360572621533
+    },
+    "C&C-Torii": {
+      "n": 30,
+      "detected": 5,
+      "recall": 0.16666666666666666
+    },
+    "DDoS": {
+      "n": 14394,
+      "detected": 0,
+      "recall": 0.0
+    },
+    "PartOfAHorizontalPortScan": {
+      "n": 122,
+      "detected": 0,
+      "recall": 0.0
+    }
+  },
+  "cenarios": {
+    "S1": {
+      "capturas": [
+        "CTU-Honeypot-Capture-7-1"
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "fpr": 0.007692307692307693,
+      "pam": 0.007692307692307693,
+      "pam_detected": 0.007692307692307693,
+      "pam_actual": 0.0,
+      "auc": null,
+      "confusion_matrix": {
+        "TP": 0,
+        "FP": 1,
+        "TN": 129,
+        "FN": 0
+      },
+      "total_samples": 130
+    },
+    "S2": {
+      "capturas": [
+        "CTU-IoT-Malware-Capture-34-1"
+      ],
+      "precision": 0.1875,
+      "recall": 0.0001413627367825841,
+      "f1": 0.00028251247763442887,
+      "fpr": 0.006760270410816433,
+      "pam": 0.0006912940159861741,
+      "pam_detected": 0.0006912940159861741,
+      "pam_actual": 0.9169151004536616,
+      "auc": 0.45895900862893435,
+      "confusion_matrix": {
+        "TP": 3,
+        "FP": 13,
+        "TN": 1910,
+        "FN": 21219
+      },
+      "total_samples": 23145
+    },
+    "S3": {
+      "capturas": [
+        "CTU-IoT-Malware-Capture-20-1",
+        "CTU-IoT-Malware-Capture-21-1"
+      ],
+      "precision": 1.0,
+      "recall": 0.16666666666666666,
+      "f1": 0.2857142857142857,
+      "fpr": 0.0,
+      "pam": 0.0007698229407236335,
+      "pam_detected": 0.0007698229407236335,
+      "pam_actual": 0.004618937644341801,
+      "auc": 0.18673885021912862,
+      "confusion_matrix": {
+        "TP": 5,
+        "FP": 0,
+        "TN": 6465,
+        "FN": 25
+      },
+      "total_samples": 6495
+    }
+  }
+}
