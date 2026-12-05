@@ -1,0 +1,22 @@
+[
+  {
+    "ifname": "eth0",
+    "addr": "10.10.2.254",
+    "prefix": 24
+  },
+  {
+    "ifname": "eth1",
+    "addr": "10.10.3.254",
+    "prefix": 24
+  },
+  {
+    "ifname": "eth2",
+    "addr": "10.20.0.254",
+    "prefix": 24
+  },
+  {
+    "ifname": "eth3",
+    "addr": "10.10.1.254",
+    "prefix": 24
+  }
+]

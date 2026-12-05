@@ -1,0 +1,1 @@
+{"host":"attacker","capture":"CTU-IoT-Malware-Capture-20-1","pcap":"s3_torii_20-1_15min.pcap","ip_original":"192.168.100.103","src_ip":"10.10.3.10","speed":"original","pcap_t0":1538478769.600293,"t_start":1796471881.244882,"t_end":1796472780.453182,"packets":567}
