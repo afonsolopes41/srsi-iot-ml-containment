@@ -1,0 +1,183 @@
+{
+  "precision": 0.9974424552429667,
+  "recall": 0.018351214003387916,
+  "f1": 0.03603936607679157,
+  "fpr": 0.00011739845034045551,
+  "pam": 0.013134027544507893,
+  "pam_detected": 0.013134027544507893,
+  "pam_actual": 0.713873026536782,
+  "auc": 0.5563395754263941,
+  "confusion_matrix": {
+    "TP": 390,
+    "FP": 1,
+    "TN": 8517,
+    "FN": 20862
+  },
+  "total_samples": 29770,
+  "model_name": "iforest-benignos",
+  "threshold_used": 0.7180532544894216,
+  "target_fpr": 0.01,
+  "use_port": true,
+  "split": "teste",
+  "test_captures": [
+    "CTU-Honeypot-Capture-7-1",
+    "CTU-IoT-Malware-Capture-20-1",
+    "CTU-IoT-Malware-Capture-21-1",
+    "CTU-IoT-Malware-Capture-34-1"
+  ],
+  "por_captura": {
+    "CTU-Honeypot-Capture-7-1": {
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "fpr": 0.0,
+      "pam": 0.0,
+      "pam_detected": 0.0,
+      "pam_actual": 0.0,
+      "auc": null,
+      "confusion_matrix": {
+        "TP": 0,
+        "FP": 0,
+        "TN": 130,
+        "FN": 0
+      },
+      "total_samples": 130
+    },
+    "CTU-IoT-Malware-Capture-20-1": {
+      "precision": 1.0,
+      "recall": 0.0625,
+      "f1": 0.11764705882352941,
+      "fpr": 0.0,
+      "pam": 0.0003116235587410408,
+      "pam_detected": 0.0003116235587410408,
+      "pam_actual": 0.004985976939856653,
+      "auc": 0.218524898214845,
+      "confusion_matrix": {
+        "TP": 1,
+        "FP": 0,
+        "TN": 3193,
+        "FN": 15
+      },
+      "total_samples": 3209
+    },
+    "CTU-IoT-Malware-Capture-21-1": {
+      "precision": 1.0,
+      "recall": 0.07142857142857142,
+      "f1": 0.13333333333333333,
+      "fpr": 0.0,
+      "pam": 0.00030432136335970786,
+      "pam_detected": 0.00030432136335970786,
+      "pam_actual": 0.00426049908703591,
+      "auc": 0.24613604610548376,
+      "confusion_matrix": {
+        "TP": 1,
+        "FP": 0,
+        "TN": 3272,
+        "FN": 13
+      },
+      "total_samples": 3286
+    },
+    "CTU-IoT-Malware-Capture-34-1": {
+      "precision": 0.9974293059125964,
+      "recall": 0.018282913957214212,
+      "f1": 0.03590763962796724,
+      "fpr": 0.0005200208008320333,
+      "pam": 0.016807085763663857,
+      "pam_detected": 0.016807085763663857,
+      "pam_actual": 0.9169151004536616,
+      "auc": 0.7381446921245052,
+      "confusion_matrix": {
+        "TP": 388,
+        "FP": 1,
+        "TN": 1922,
+        "FN": 20834
+      },
+      "total_samples": 23145
+    }
+  },
+  "recall_por_tipo": {
+    "C&C": {
+      "n": 6706,
+      "detected": 388,
+      "recall": 0.057858634059051596
+    },
+    "C&C-Torii": {
+      "n": 30,
+      "detected": 2,
+      "recall": 0.06666666666666667
+    },
+    "DDoS": {
+      "n": 14394,
+      "detected": 0,
+      "recall": 0.0
+    },
+    "PartOfAHorizontalPortScan": {
+      "n": 122,
+      "detected": 0,
+      "recall": 0.0
+    }
+  },
+  "cenarios": {
+    "S1": {
+      "capturas": [
+        "CTU-Honeypot-Capture-7-1"
+      ],
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "fpr": 0.0,
+      "pam": 0.0,
+      "pam_detected": 0.0,
+      "pam_actual": 0.0,
+      "auc": null,
+      "confusion_matrix": {
+        "TP": 0,
+        "FP": 0,
+        "TN": 130,
+        "FN": 0
+      },
+      "total_samples": 130
+    },
+    "S2": {
+      "capturas": [
+        "CTU-IoT-Malware-Capture-34-1"
+      ],
+      "precision": 0.9974293059125964,
+      "recall": 0.018282913957214212,
+      "f1": 0.03590763962796724,
+      "fpr": 0.0005200208008320333,
+      "pam": 0.016807085763663857,
+      "pam_detected": 0.016807085763663857,
+      "pam_actual": 0.9169151004536616,
+      "auc": 0.7381446921245052,
+      "confusion_matrix": {
+        "TP": 388,
+        "FP": 1,
+        "TN": 1922,
+        "FN": 20834
+      },
+      "total_samples": 23145
+    },
+    "S3": {
+      "capturas": [
+        "CTU-IoT-Malware-Capture-20-1",
+        "CTU-IoT-Malware-Capture-21-1"
+      ],
+      "precision": 1.0,
+      "recall": 0.06666666666666667,
+      "f1": 0.125,
+      "fpr": 0.0,
+      "pam": 0.00030792917628945344,
+      "pam_detected": 0.00030792917628945344,
+      "pam_actual": 0.004618937644341801,
+      "auc": 0.23953596287703016,
+      "confusion_matrix": {
+        "TP": 2,
+        "FP": 0,
+        "TN": 6465,
+        "FN": 28
+      },
+      "total_samples": 6495
+    }
+  }
+}
