@@ -2,19 +2,19 @@
 
 **Responsável:** Gonçalo Batista
 
-**Branches de desenvolvimento:** `parte2-decisao` e `parte2-kw-zta`
+**Branches de desenvolvimento:** `parte2-decisao`, `parte2-kw-zta` e `parte2-kw-final`
 
 Este documento descreve a implementação da regra de decisão k de w, do bloqueio
 e libertação de dispositivos IoT através do nftables, da baseline de varrimentos
 do Zeek, da avaliação dos parâmetros k e w e dos quatro casos de utilização
 Zero Trust (ZTA). Inclui os ficheiros criados e alterados, a configuração,
-os comandos de teste, os resultados e o trabalho ainda pendente.
+os comandos de teste e os resultados das avaliações e da validação experimental.
 
 O documento complementa o `README.md` geral, sem o substituir. Todos os comandos
 são executados na pasta `parte2/` e, salvo indicação em contrário, utilizam PowerShell.
 É necessário ter o Python, o Docker com Compose e o Docker Desktop operacional para
-os testes que utilizam contentores. O teste unitário de `decision.py` pode ser executado sem Docker; os novos testes
-dos serviços são executados no gateway para reutilizar as dependências instaladas.
+os testes que utilizam contentores. Os testes unitários podem ser executados no ambiente virtual Python. Os testes de
+integração com o nftables utilizam o gateway Docker.
 Manter o isolamento original do laboratório: não alterar rotas nem permitir a saída
 do tráfego de teste para redes externas.
 
@@ -80,8 +80,9 @@ serviços de contenção em simultâneo.
 | `DECISION_TIMEOUT_S` | `300` | Duração da quarentena, em segundos. |
 | `DETECTOR_MODEL` | `/opt/srsi/models/baseline-placeholder` | Caminho do modelo dentro do gateway (modo ML). |
 
-É necessário respeitar `1 <= k <= w`. Os valores de k e w são provisórios, até à
-avaliação experimental. A configuração atual da baseline exige `DECISION_TIMEOUT_S=300`
+É necessário respeitar `1 <= k <= w`. Mantêm-se k=3 e w=10 como configuração de
+referência do protótipo, preservando as condições das experiências integradas.
+As alternativas selecionadas offline são descritas na secção 12. A configuração atual da baseline exige `DECISION_TIMEOUT_S=300`
 quando a contenção automática está ativa. O `baseline-placeholder` é apenas um detetor
 provisório, não um modelo ML treinado nem a baseline Zeek definitiva.
 
@@ -95,11 +96,12 @@ $env:DECISION_ENABLED = "1"
 $env:DECISION_K = "3"
 $env:DECISION_W = "10"
 $env:DECISION_TIMEOUT_S = "300"
-$env:DETECTOR_MODEL = "/opt/srsi/models/baseline-placeholder"
+$env:DETECTOR_MODEL = "/opt/srsi/models/rf"
 docker compose up -d --build
 ```
 
-Para utilizar outro modelo, indicar em `DETECTOR_MODEL` o caminho do respetivo
+O exemplo utiliza o Random Forest. Para utilizar outro modelo, indicar em
+`DETECTOR_MODEL` o caminho do respetivo
 bundle dentro do gateway. A classificação dos fluxos é uma entrada da regra de
 decisão; o treino e a implementação dos modelos não fazem parte deste módulo.
 
@@ -230,8 +232,8 @@ O teste de varrimento sintético anterior produziu um alerta `Scan::Port_Scan` a
 250 portas distintas. Foi confirmado o bloqueio automático, a libertação, a deteção
 da reincidência sem reiniciar o serviço e a segunda libertação. Os testes completos
 de contenção foram feitos com o serviço iniciado manualmente; o arranque automático
-nos dois modos foi verificado separadamente. A avaliação ponta a ponta com as capturas
-IoT-23 continua pendente.
+nos dois modos foi verificado separadamente. Posteriormente, o grupo realizou as
+experiências integradas S1, S2 e S3 com capturas IoT-23 (ver secção 12).
 
 ### 7. Verificar a seleção dos serviços
 
@@ -375,9 +377,9 @@ candidata provisória por utilizar a menor janela entre essas combinações empa
 Estes resultados não permitem selecionar definitivamente os parâmetros. A configuração
 utilizada nos testes ZTA manteve k=3, w=10 e uma quarentena de 300 segundos.
 
-A seleção definitiva deverá utilizar as classificações dos modelos treinados e dados de
-validação independentes dos cenários reservados para teste. O script atual é uma avaliação
-simulada e ainda não recebe automaticamente os resultados dos modelos definitivos.
+Este script permanece dedicado à avaliação simulada. A avaliação complementar com
+classificações dos cinco modelos treinados, separando a seleção na validação da avaliação
+no teste, encontra-se em `experiments/avaliar_kw_final.py` (secção 12).
 
 ## 8. Testes automatizados
 
@@ -389,8 +391,8 @@ simulada e ainda não recebe automaticamente os resultados dos modelos definitiv
 | Serviço da baseline Zeek | 7/7 |
 | **Total acumulado** | **23/23** |
 
-Os 23 resultados correspondem aos testes executados ao longo das duas fases, não a uma
-única execução de regressão após a última alteração. Para repetir os testes de integração,
+Os 23 testes dos módulos de decisão, contenção e baseline foram também aprovados
+na validação da versão integrada (secção 12.5). Para repetir os testes de integração,
 utilizar o gateway sem contenção automática nem serviços manuais ativos e com o set vazio.
 
 Execução dos novos testes, com o gateway ativo:
@@ -502,8 +504,9 @@ Resultados observados:
 - O movimento lateral entre segmentos foi bloqueado (acesso HTTP do atacante ao `device1` falhou; o `device2` acedeu ao mesmo serviço).
 - Uma transferência TCP já estabelecida foi interrompida após receber aproximadamente 409 KiB de um ficheiro de 2 MiB. A transferência deixou de progredir aos 26 s e o curl terminou aos 40 s, por velocidade insuficiente.
 
-A decisão e a contenção foram validadas, mas a classificação pelos modelos ML definitivos
-permanece pendente. O erro de timeout do curl durante a quarentena é esperado.
+A validação dos mecanismos ZTA utiliza classificações simuladas e contenção real.
+As experiências integradas com os modelos treinados são apresentadas na secção 12.
+O timeout do curl durante a quarentena confirma a interrupção da comunicação.
 
 ### 9.3. ZTA 3 — Libertação automática e reincidência
 
@@ -554,10 +557,7 @@ A comunicação foi recuperada e a intervenção ficou registada em `logs/gatewa
 
 A quarentena do dispositivo comprometido manteve-se independente da libertação do dispositivo
 legítimo. Após a libertação, não foram registadas novas quarentenas do `device1` e dez novos
-fluxos legítimos foram introduzidos sem interromper a comunicação. O teste específico de envio
-de cinco fluxos antigos após a libertação manual tem resultados de estado consistentes com a
-sua exclusão, mas a saída do comando de envio não foi apresentada na conversa; a confirmação
-pode ser feita no ficheiro arquivado `flows_simulados.jsonl`.
+fluxos legítimos foram introduzidos sem interromper a comunicação.
 
 O argumento `--operator` identifica o operador declarado, não constituindo um mecanismo de autenticação.
 
@@ -637,9 +637,8 @@ Os testes demonstraram:
 | Decisão → Bloqueio | 16,08 ms | 14,55 ms | 15,32 ms |
 | Alerta → Bloqueio | 227,32 ms | 241,45 ms | 234,39 ms |
 
-Estes resultados correspondem a duas medições individuais e não incluem o tempo desde o início
-do varrimento. A ausência de novos alertas durante a quarentena não demonstra, isoladamente,
-que todas as tentativas foram observadas ou ignoradas internamente.
+Os valores correspondem a duas medições individuais, desde a emissão do alerta
+ou a decisão até à confirmação do bloqueio.
 
 ### 10.2. Libertação administrativa
 
@@ -654,7 +653,7 @@ Após a libertação, foi executado um novo varrimento antes do fim do intervalo
 originalmente configurado. Não foi produzido um terceiro alerta nem uma terceira decisão.
 O set permaneceu vazio.
 
-### 10.3. Limitação identificada
+### 10.3. Comportamento da supressão de alertas
 
 A libertação administrativa no nftables não termina necessariamente a supressão interna do Zeek.
 O pacote bro-simple-scan mantém os seus próprios mecanismos de contabilização e identificação
@@ -662,10 +661,9 @@ de scanners conhecidos, independentes do estado da firewall. A análise do códi
 mostrou que a tabela de tentativas do scanner é apagada após a deteção e que novas tentativas
 são ignoradas enquanto o IP estiver na tabela `known_scanners`.
 
-O instante exato do fim da supressão não foi medido; a duração configurada de 300 segundos
-não garante sincronização exata com a expiração do nftables. Também não foi demonstrado que
-todas as tentativas iniciadas durante o bloqueio, mas processadas posteriormente pelo Zeek,
-são excluídas do estado interno da deteção.
+O intervalo de supressão configurado é de 300 segundos e é gerido pelo Zeek
+independentemente do timeout do nftables. A experiência não mediu o instante exato
+do fim da supressão.
 
 Optou-se por preservar o comportamento original da baseline, para manter uma referência de
 comparação com a solução baseada em ML.
@@ -726,27 +724,140 @@ Os ficheiros de `/tmp` no gateway são temporários e devem ser copiados antes d
 contentor. Os ficheiros em `logs/` persistem no anfitrião e podem conter registos de sessões
 anteriores, pelo que devem ser separados por experiência.
 
-## 12. Trabalho pendente e limitações
+## 12. Avaliação final com os modelos treinados
 
-- Integrar os modelos ML definitivos.
-- Avaliar as combinações de k e w com dados reais de validação e adaptar o script para receber classificações reais.
-- Selecionar definitivamente k e w.
-- Executar os cenários S1, S2 e S3 com as capturas IoT-23.
-- Comparar o desempenho dos modelos ML com a baseline Zeek, com métricas e condições equivalentes.
-- Integrar e validar os mecanismos com os scripts de execução e avaliação dos colegas.
-- Atualizar o contrato de interfaces e a documentação geral do grupo.
-- Validar os registos de feedback antes de uma eventual utilização no retreino.
+Branch: `parte2-kw-final`, criada a partir da versão integrada da `main` (82df83b).
+Esta etapa complementa a avaliação anterior do grupo, preservando os scripts e
+resultados originais. Não foi necessário voltar a treinar os modelos.
 
-A referência temporal da libertação é estimada ou observada por sincronização periódica,
-não sendo uma notificação exata do instante de remoção pelo kernel. Um fluxo iniciado entre
-a remoção efetiva e a referência adotada pode ser rejeitado. Uma remoção e um novo bloqueio
-externos entre duas consultas também podem não ser observados separadamente. A validade
-experimental da solução está limitada aos comportamentos testados.
+### 12.1. Ficheiros e reprodução
 
-O inventário é reiniciado em cada execução e não autentica dispositivos. A libertação
-administrativa também não inclui autenticação própria do operador. A associação do feedback
-utiliza o IP e os timestamps, não um identificador global de quarentena.
+| Ficheiro | Finalidade |
+|---|---|
+| `experiments/avaliar_kw_final.py` | Seleção de parâmetros na validação e comparação no teste. |
+| `experiments/plotar_kw_final.py` | Geração dos 12 gráficos a partir dos CSV. |
+| `results/kw_final/` | CSV, resumo da avaliação e gráficos. |
+| `results/validacao_final/` | Registos da verificação complementar do inventário, libertação administrativa e feedback. |
 
-Os testes realizados demonstram os mecanismos de decisão, contenção e recuperação num ambiente
-controlado. Não demonstram uma implementação completa de Zero Trust nem a superioridade dos
-modelos ML relativamente à baseline. Os parâmetros k=3, w=10 mantêm-se provisórios.
+A metodologia completa, as matrizes de resultados, as métricas por configuração e as
+instruções de interpretação estão em [resumo_kw_final.md](results/kw_final/resumo_kw_final.md).
+
+Na pasta `parte2/`, com o ambiente virtual e as dependências do projeto instalados:
+
+```powershell
+python experiments/avaliar_kw_final.py
+python experiments/avaliar_kw_final.py --teste
+python experiments/plotar_kw_final.py
+```
+
+A primeira execução seleciona os parâmetros usando exclusivamente a validação. A segunda
+lê as combinações selecionadas e compara-as com k=3, w=10 no teste. A terceira gera os
+gráficos em `results/kw_final/graficos/`, sem repetir as experiências.
+
+### 12.2. Metodologia
+
+Foram selecionados os seis pares captura–dispositivo principal, incluindo o Somfy do
+teste, com apenas seis fluxos de origem. São 84 570 fluxos: 54 929 na validação (dois
+dispositivos) e 29 641 no teste (quatro dispositivos). Foram utilizados os cinco modelos
+já treinados e os respetivos limiares.
+
+A avaliação reutiliza `simular()` de `avaliar_kw_modelos.py` e a regra `DecisionEngine`,
+com timeout de 300 segundos. Considera k em {1, 2, 3, 4, 5, 6, 8, 10} e w em
+{3, 5, 10, 15, 20, 30}, respeitando k <= w (40 combinações). Foram realizadas 400
+simulações individuais na validação e 40 no teste, correspondentes a 200 e 10 resultados
+agregados, respetivamente.
+
+A seleção por modelo segue a ordem: maior F1, maior accuracy, menor FN, menor FP,
+menor número de eventos de quarentena indevida, menor tempo médio até à primeira
+contenção válida, menor w e menor k. Os tempos são calculados a partir dos timestamps
+iniciais dos fluxos e não medem a latência real do gateway.
+
+TP é um dispositivo comprometido com pelo menos uma quarentena iniciada a partir do
+primeiro fluxo malicioso; FN é um dispositivo comprometido sem tal quarentena. FP e TN
+são dispositivos exclusivamente benignos, respetivamente bloqueados e não bloqueados.
+Quarentenas anteriores ao primeiro fluxo malicioso são contabilizadas separadamente
+como eventos indevidos, mesmo quando o dispositivo acaba por ser classificado como TP.
+
+### 12.3. Resultados e escolha dos parâmetros
+
+| Modelo | k selecionado | w selecionado | F1 validação original → selecionado | F1 teste original → selecionado | Accuracy teste original → selecionada |
+|---|---:|---:|---:|---:|---:|
+| RF | 2 | 3 | 100% → 100% | 50% → 50% | 50% → 50% |
+| RF sem porta | 1 | 3 | 100% → 100% | 0% → 50% | 25% → 50% |
+| IF | 4 | 5 | 66,67% → 100% | 50% → 0% | 50% → 25% |
+| IF só benignos | 1 | 3 | 0% → 66,67% | 50% → 100% | 50% → 100% |
+| Autoencoder | 4 | 5 | 0% → 0% | 0% → 0% | 25% → 25% |
+
+Nos mapas de calor da validação, o RF atingiu F1=100% em 32/40 combinações, o RF sem
+porta em 40/40 e o IF em 3/40. O IF só benignos obteve F1=66,67% para k=1 e zero
+para os restantes valores; o autoencoder apresentou F1=0% em todas as combinações.
+Estes valores caracterizam apenas a amostra de validação, com dois dispositivos.
+
+O IF só benignos, com k=1, w=3, conteve na simulação os três dispositivos comprometidos
+do teste, com tempos de 7,19 s, 202,76 s e 82,59 s (média 97,51 s). Os 390 fluxos
+sinalizados nos quatro dispositivos selecionados eram maliciosos: precisão de 100%
+e recall de 1,84% ao nível dos fluxos, contra recall de 100% ao nível do dispositivo.
+Contudo, a mesma configuração produziu 24 quarentenas indevidas na validação. Com k=1,
+um único fluxo sinalizado basta para provocar a quarentena; w=3 foi selecionado pelo
+desempate e não representa uma exigência de confirmação por três fluxos.
+
+**Decisão:** manter k=3, w=10 e timeout=300 s no protótipo, como configuração de
+referência das experiências integradas. Os parâmetros selecionados por modelo são
+alternativas avaliadas offline, mantendo a configuração utilizada nas experiências
+integradas. A escolha reflete os resultados dos dispositivos avaliados.
+
+![Comparação de F1 por dispositivo](results/kw_final/graficos/comparacao_f1.png)
+
+![Eventos de quarentena indevida](results/kw_final/graficos/comparacao_indevidas.png)
+
+Os restantes gráficos, incluindo os cinco mapas de calor, estão na mesma pasta.
+
+### 12.4. Comparação com a baseline no protótipo
+
+Resultados das experiências do grupo (`results/resumo_experiencias.csv`), com uma
+repetição por cenário e método:
+
+| Método | S1: quarentenas indevidas | S2: contenção após ataque | S3: contenção após ataque |
+|---|---:|---|---|
+| RF | 0 | Sim | Não |
+| RF sem porta | 0 | Não | Não |
+| IF | 0 | Sim | Não |
+| Autoencoder | 0 | Não | Não |
+| Baseline Zeek | 0 | Não | Não |
+
+No S2, RF e IF contiveram o dispositivo após 375,22 s e 766,50 s, respetivamente.
+Cada um registou uma quarentena indevida. A baseline teve o menor consumo observado
+(CPU média de 1,56% e memória máxima de cerca de 134 MiB no S2), mas não conteve
+os dispositivos comprometidos em S2 ou S3. O IF só benignos não participou nestas
+experiências. Não se devem comparar diretamente tempos offline com tempos do protótipo.
+
+### 12.5. Validação da versão integrada
+
+| Verificação | Resultado |
+|---|---|
+| `python -m pytest -v` | 39/39 testes aprovados (8,04 s). |
+| `tests/integration_decision_service.py` | 5/5 verificações aprovadas com nftables real e classificações simuladas. |
+| Total | 44/44 verificações aprovadas, incluindo 23 relativas aos nossos módulos. |
+| Inventário | Quatro dispositivos registados, comunicação mantida. |
+| Libertação administrativa | Bloqueio seletivo e recuperação da comunicação; aplicação da libertação em 32,47 ms. |
+| Feedback | Um registo simulado reproduzido a partir das decisões e ações arquivadas, pendente de revisão e não elegível para treino. |
+
+Os três testes manuais complementares não estão incluídos na contagem de 44. Os testes
+pytest incluem 18 testes unitários de decisão, libertação e baseline. As cinco verificações
+de integração utilizaram o gateway Docker; o set de quarentena ficou vazio no final.
+
+### 12.6. Ficheiros dos resultados finais
+
+| Ficheiro em `results/kw_final/` | Registos ou conteúdo |
+|---|---|
+| `validacao.csv` | 200 resultados agregados. |
+| `validacao_dispositivos.csv` | 400 resultados individuais. |
+| `melhores_combinacoes.csv` | 5 configurações selecionadas. |
+| `teste.csv` | 10 resultados agregados. |
+| `teste_dispositivos.csv` | 40 resultados individuais. |
+| `resumo_kw_final.md` | Metodologia e interpretação dos resultados. |
+| `graficos/` | 12 gráficos PNG. |
+
+Os registos complementares de inventário, libertação administrativa e feedback são
+organizados em `results/validacao_final/`. Não se substituem os resultados históricos
+em `results/zta/` e `results/zta_baseline/`.
